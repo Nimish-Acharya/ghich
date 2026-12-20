@@ -33,7 +33,7 @@ router.get('/roulette', asyncHandler(async (req,res) => {
   const { type, cuisine, category, tag, latitude, longitude, radius, exclude } = req.query;
   const filter = { status:'published' };
   if(type) {
-    if(!['restaurant','cafe','street-food','bakery','bar','other'].includes(type)) throw new AppError('Invalid establishment type.');
+    if(!['restaurant','cafe','street-food','bakery','bar','hotel','local','other'].includes(type)) throw new AppError('Invalid establishment type.');
     filter.type=type;
   }
   if(cuisine) filter.cuisines={$in:[new RegExp(`^${String(cuisine).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}$`,'i')]};
@@ -90,10 +90,12 @@ router.get('/:id', asyncHandler(async(req,res)=>{
   res.json({success:true,data:{...place.toObject(),creatorReviews:reviews}});
 }));
 router.post('/', protect, asyncHandler(async(req,res)=>{
-  const {name,description,type,address,categories,cuisines,tags,images,location,contactInformation}=req.body;
+  const {name,description,type,customType,address,categories,cuisines,tags,images,location,contactInformation}=req.body;
   if(typeof name!=='string' || !name.trim() || typeof address!=='string' || !address.trim())
     throw new AppError('Place name and address are required.');
-  if(!['restaurant','cafe','street-food','bakery','bar','other'].includes(type)) throw new AppError('Choose a valid establishment type.');
+  if(!['restaurant','cafe','street-food','bakery','bar','hotel','local','other'].includes(type)) throw new AppError('Choose a valid establishment type.');
+  if(type==='other'&&(typeof customType!=='string'||!customType.trim()))
+    throw new AppError('Describe the establishment type when choosing Other.');
   const duplicate=await Place.exists({
     status:{$ne:'archived'},
     name:new RegExp(`^${name.trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}$`,'i'),
@@ -103,7 +105,7 @@ router.post('/', protect, asyncHandler(async(req,res)=>{
   const slugBase=slugify(name)||'place';
   let slug=slugBase, suffix=2;
   while(await Place.exists({slug})) slug=`${slugBase}-${suffix++}`;
-  const body={name,description,type,address,categories,cuisines,tags,images,contactInformation,submittedBy:req.user.id,slug};
+  const body={name,description,type,customType:type==='other'?customType.trim():undefined,address,categories,cuisines,tags,images,contactInformation,submittedBy:req.user.id,slug};
   if(location && (!Array.isArray(location.coordinates) || location.coordinates.length!==2 ||
     location.coordinates.some(coordinate=>coordinate==='' || coordinate===null || coordinate===undefined)))
     throw new AppError('Provide both latitude and longitude.');
@@ -119,14 +121,19 @@ router.put('/:id', protect, asyncHandler(async(req,res)=>{
   const place=await Place.findById(req.params.id);
   if(!place) throw new AppError('Place not found.',404);
   const previousName=place.name;
-  const fields=['name','description','type','address','categories','cuisines','tags','images','contactInformation'];
+  const fields=['name','description','type','customType','address','categories','cuisines','tags','images','contactInformation'];
   for(const field of fields) if(Object.hasOwn(req.body,field)) place.set(field,req.body[field]);
   if(typeof place.name!=='string' || !place.name.trim() || typeof place.address!=='string' || !place.address.trim())
     throw new AppError('Place name and address are required.');
   place.name=place.name.trim();
   place.address=place.address.trim();
-  if(!['restaurant','cafe','street-food','bakery','bar','other'].includes(place.type))
+  if(!['restaurant','cafe','street-food','bakery','bar','hotel','local','other'].includes(place.type))
     throw new AppError('Choose a valid establishment type.');
+  if(place.type==='other') {
+    if(typeof place.customType!=='string'||!place.customType.trim())
+      throw new AppError('Describe the establishment type when choosing Other.');
+    place.customType=place.customType.trim();
+  } else place.customType=undefined;
   if(place.name!==previousName) {
     const slugBase=slugify(place.name)||'place';
     let slug=slugBase,suffix=2;

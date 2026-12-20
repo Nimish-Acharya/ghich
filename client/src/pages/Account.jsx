@@ -6,7 +6,8 @@ import {Check,UserCircle} from 'lucide-react';
 const empty={cuisines:[],placeTypes:[],dietaryPreferences:[],neighborhoods:[],otherPreferences:[]};
 const placeTypes=[
   ['restaurant','Restaurants'],['cafe','Cafes'],['bar','Bars and pubs'],
-  ['bakery','Bakeries'],['street-food','Street food'],['other','Other']
+  ['bakery','Bakeries'],['street-food','Street food'],['hotel','Hotels'],
+  ['local','Local eateries'],['other','Other']
 ];
 const listFields=[
   ['cuisines','Favorite cuisines and food categories','e.g. Newari, momo, Nepali'],

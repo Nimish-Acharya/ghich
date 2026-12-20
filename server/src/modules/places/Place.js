@@ -8,6 +8,7 @@ const placeSchema = new mongoose.Schema({
   slug: { type: String, required: true, unique: true, lowercase: true },
   description: { type: String, default: '' },
   type: { type: String, required: true, enum: ['restaurant', 'cafe', 'street-food', 'bakery', 'bar','hotel','local', 'other'] },
+  customType: { type: String, trim: true, maxlength: 80 },
   address: { type: String, required: true },
   location: { type: locationSchema, default: undefined },
   categories: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Category' }],

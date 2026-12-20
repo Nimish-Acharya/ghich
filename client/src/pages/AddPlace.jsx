@@ -4,8 +4,11 @@ import {MapPin,Plus} from 'lucide-react';
 import api from '../services/api';
 import LocationPickerMap from '../components/LocationPickerMap';
 
-const blank={name:'',description:'',type:'restaurant',address:'',cuisines:'',tags:'',imageUrl:'',phone:'',website:'',latitude:'',longitude:'',categories:[]};
-const types=['restaurant','cafe','bar','bakery','street-food','other'];
+const blank={name:'',description:'',type:'restaurant',customType:'',address:'',cuisines:'',tags:'',imageUrl:'',phone:'',website:'',latitude:'',longitude:'',categories:[]};
+const types=[
+  ['restaurant','Restaurant'],['cafe','Cafe'],['bar','Bar / pub'],['bakery','Bakery'],
+  ['street-food','Street food'],['hotel','Hotel'],['local','Local eatery'],['other','Other']
+];
 
 export default function AddPlace() {
   const {slug}=useParams(),editing=Boolean(slug);
@@ -21,7 +24,7 @@ export default function AddPlace() {
         const place=data.data,coordinates=place.location?.coordinates;
         setEditingPlace(place);
         setForm({
-          name:place.name||'',description:place.description||'',type:place.type||'restaurant',address:place.address||'',
+          name:place.name||'',description:place.description||'',type:place.type||'restaurant',customType:place.customType||'',address:place.address||'',
           cuisines:(place.cuisines||[]).join(', '),tags:(place.tags||[]).join(', '),imageUrl:place.images?.[0]?.url||'',
           phone:place.contactInformation?.phone||'',website:place.contactInformation?.website||'',
           latitude:Array.isArray(coordinates)?String(coordinates[1]):'',
@@ -50,7 +53,9 @@ export default function AddPlace() {
     if((form.latitude==='')!==(form.longitude==='')){setError('Enter both latitude and longitude, or choose a point on the map.');return;}
     setBusy(true);
     const body={
-      name:form.name.trim(),description:form.description.trim(),type:form.type,address:form.address.trim(),
+      name:form.name.trim(),description:form.description.trim(),type:form.type,
+      customType:form.type==='other'?form.customType.trim():'',
+      address:form.address.trim(),
       cuisines:form.cuisines.split(',').map(value=>value.trim()).filter(Boolean),
       tags:form.tags.split(',').map(value=>value.trim()).filter(Boolean),
       categories:form.categories,
@@ -79,7 +84,8 @@ export default function AddPlace() {
         <label>Place name<input required maxLength="120" value={form.name} onChange={event=>set('name',event.target.value)}/></label>
         <label>Address<input required maxLength="300" value={form.address} onChange={event=>set('address',event.target.value)} placeholder="Street, neighbourhood, city"/></label>
         <label>Description<textarea maxLength="2000" value={form.description} onChange={event=>set('description',event.target.value)}/></label>
-        <label>Establishment type<select value={form.type} onChange={event=>set('type',event.target.value)}>{types.map(type=><option key={type} value={type}>{type.replace('-',' ')}</option>)}</select></label>
+        <label>Establishment type<select value={form.type} onChange={event=>setForm(current=>({...current,type:event.target.value,customType:event.target.value==='other'?current.customType:''}))}>{types.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+        {form.type==='other'&&<label>Describe the establishment type<input required maxLength="80" value={form.customType} onChange={event=>set('customType',event.target.value)} placeholder="e.g. food truck, food court, dessert shop"/></label>}
         <label>Cuisines or food categories<input value={form.cuisines} onChange={event=>set('cuisines',event.target.value)} placeholder="Newari, momo (comma separated)"/></label>
         {categories.length>0&&<label>Directory categories<select multiple value={form.categories} onChange={event=>set('categories',Array.from(event.target.selectedOptions,option=>option.value))}>{categories.map(category=><option key={category._id} value={category._id}>{category.name}</option>)}</select><small className="field-hint">Use Ctrl/Cmd to select more than one.</small></label>}
         <label>Tags<input value={form.tags} onChange={event=>set('tags',event.target.value)} placeholder="Local favourite, brunch (comma separated)"/></label>

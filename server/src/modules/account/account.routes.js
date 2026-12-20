@@ -7,7 +7,7 @@ import AppError from '../../utils/AppError.js';
 const router=Router();
 const emptyPreferences={cuisines:[],placeTypes:[],dietaryPreferences:[],neighborhoods:[],otherPreferences:[]};
 const fields=Object.keys(emptyPreferences);
-const placeTypes=['restaurant','cafe','bar','bakery','street-food','other'];
+const placeTypes=['restaurant','cafe','bar','bakery','street-food','hotel','local','other'];
 
 function normalizeList(value,field) {
   if(!Array.isArray(value)) throw new AppError(`${field} must be a list.`);

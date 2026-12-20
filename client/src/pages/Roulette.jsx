@@ -5,6 +5,8 @@ import api from '../services/api';
 import PlaceCard from '../components/PlaceCard';
 import LocationPickerMap from '../components/LocationPickerMap';
 
+const types=[['restaurant','Restaurant'],['cafe','Cafe'],['bar','Bar / pub'],['bakery','Bakery'],['street-food','Street food'],['hotel','Hotel'],['local','Local eatery'],['other','Other']];
+
 export default function Roulette() {
   const [categories,setCategories]=useState([]),[category,setCategory]=useState(''),[type,setType]=useState(''),[cuisine,setCuisine]=useState(''),[latitude,setLatitude]=useState(''),[longitude,setLongitude]=useState(''),[radius,setRadius]=useState('5');
   const [place,setPlace]=useState(null),[loading,setLoading]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
@@ -39,7 +41,7 @@ export default function Roulette() {
       <div className="roulette-heading"><span className="roulette-icon"><Shuffle size={22}/></span><div><h2>Where to next?</h2><p>Choose any filters you like, then spin.</p></div></div>
       <div className="roulette-filters">
         <label>Directory category<select value={category} onChange={event=>setCategory(event.target.value)}><option value="">Any category</option>{categories.map(item=><option key={item._id} value={item._id}>{item.name}</option>)}</select></label>
-        <label>Establishment type<select value={type} onChange={event=>setType(event.target.value)}><option value="">Any type</option>{['restaurant','cafe','bar','bakery','street-food','other'].map(item=><option key={item} value={item}>{item.replace('-',' ')}</option>)}</select></label>
+        <label>Establishment type<select value={type} onChange={event=>setType(event.target.value)}><option value="">Any type</option>{types.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
         <label>Cuisine<input value={cuisine} onChange={event=>setCuisine(event.target.value)} placeholder="e.g. Newari"/></label>
       </div>
       <div className="roulette-location">
