@@ -21,5 +21,20 @@ router.post('/login', asyncHandler(async (req, res) => {
   if (user.status !== 'active') throw new AppError('Account disabled.', 403);
   res.json({ success: true, token: tokenFor(user.id), user: { id: user.id, name: user.name, email: user.email, role: user.role } });
 }));
+router.patch('/password', protect, asyncHandler(async(req,res)=>{
+  const {currentPassword,newPassword}=req.body;
+  if(typeof currentPassword!=='string' || typeof newPassword!=='string')
+    throw new AppError('Enter your current password and a new password.');
+  if(newPassword.length<8 || newPassword.length>128)
+    throw new AppError('Your new password must be between 8 and 128 characters.');
+  if(currentPassword===newPassword)
+    throw new AppError('Your new password must be different from your current password.');
+  const user=await User.findById(req.user.id).select('+password');
+  if(!user || !(await bcrypt.compare(currentPassword,user.password)))
+    throw new AppError('Current password is incorrect.',401);
+  user.password=await bcrypt.hash(newPassword,12);
+  await user.save();
+  res.json({success:true,message:'Password changed successfully.'});
+}));
 router.get('/me', protect, (req, res) => res.json({ success: true, user: req.user }));
 export default router;

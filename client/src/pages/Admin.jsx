@@ -1,8 +1,42 @@
-import {useEffect,useState} from 'react';import api from '../services/api';import {Plus,RefreshCw} from 'lucide-react';
-const blank={name:'',description:'',type:'restaurant',address:'',cuisines:'',tags:'',imageUrl:'',latitude:'',longitude:''};
-export default function Admin(){const [places,setPlaces]=useState([]),[form,setForm]=useState(blank),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
-const load=()=>api.get('/places?limit=60').then(r=>setPlaces(r.data.data)).catch(()=>setMessage('Could not load places.'));
-useEffect(()=>{load();},[]);
-const submit=async e=>{e.preventDefault();setBusy(true);setMessage('');try{const body={...form,cuisines:form.cuisines.split(',').map(x=>x.trim()).filter(Boolean),tags:form.tags.split(',').map(x=>x.trim()).filter(Boolean),images:form.imageUrl?[{url:form.imageUrl,alt:form.name}]:[]};delete body.imageUrl;if(form.latitude&&form.longitude)body.location={type:'Point',coordinates:[Number(form.longitude),Number(form.latitude)]};delete body.latitude;delete body.longitude;await api.post('/places',body);setForm(blank);setMessage('Place created successfully.');load();}catch(err){setMessage(err.response?.data?.message||'Could not create place.');}finally{setBusy(false);}};
-const archive=async id=>{if(!confirm('Archive this place?'))return;try{await api.delete(`/places/${id}`);load();}catch{setMessage('Could not archive place.');}};
-return <div className="page-wrap admin-wrap"><div className="page-heading"><span className="overline">ADMINISTRATION</span><h1>Manage the <em>guide.</em></h1><p>Add and maintain places in the MithoMasino directory.</p></div><div className="admin-layout"><form className="admin-form" onSubmit={submit}><h2><Plus size={18}/> Add a place</h2>{[['name','Place name'],['address','Full address'],['description','Description'],['cuisines','Cuisines (comma separated)'],['tags','Tags (comma separated)'],['imageUrl','Cover image URL'],['latitude','Latitude'],['longitude','Longitude']].map(([key,label])=><label key={key}>{label}{key==='description'?<textarea value={form[key]} onChange={e=>setForm({...form,[key]:e.target.value})}/>:<input value={form[key]} onChange={e=>setForm({...form,[key]:e.target.value})} required={['name','address'].includes(key)}/>}</label>)}<label>Establishment type<select value={form.type} onChange={e=>setForm({...form,type:e.target.value})}>{['restaurant','cafe','street-food','bakery','bar','other'].map(t=><option key={t}>{t}</option>)}</select></label><button className="button-primary" disabled={busy}>{busy?'Saving…':'Create place'}</button>{message&&<p className="form-message">{message}</p>}</form><section className="admin-list"><div className="admin-list-head"><h2>Current places</h2><button onClick={load}><RefreshCw size={15}/> Refresh</button></div>{places.map(p=><div className="admin-place" key={p._id}><div><b>{p.name}</b><small>{p.address}</small></div><button onClick={()=>archive(p._id)}>Archive</button></div>)}</section></div></div>}
+import {useEffect,useState} from 'react';
+import {RefreshCw} from 'lucide-react';
+import api from '../services/api';
+
+export default function Admin() {
+  const [places,setPlaces]=useState([]);
+  const [message,setMessage]=useState('');
+  const load=()=>api.get('/places?limit=60')
+    .then(({data})=>{setPlaces(data.data);setMessage('');})
+    .catch(()=>setMessage('Could not load places.'));
+  useEffect(()=>{load();},[]);
+
+  const archive=async id=>{
+    if(!confirm('Archive this place?'))return;
+    try { await api.delete(`/places/${id}`);await load(); }
+    catch(err) { setMessage(err.response?.data?.message||'Could not archive place.'); }
+  };
+  const toggleSponsored=async place=>{
+    try {
+      const {data}=await api.patch(`/places/${place._id}/sponsored`,{isSponsored:!place.sponsored?.isSponsored});
+      setPlaces(current=>current.map(item=>item._id===place._id?data.data:item));
+      setMessage(data.data.sponsored.isSponsored?'Place marked as sponsored.':'Sponsored status removed.');
+    } catch(err) { setMessage(err.response?.data?.message||'Could not update sponsored status.'); }
+  };
+
+  return <div className="page-wrap admin-wrap">
+    <div className="page-heading"><span className="overline">ADMINISTRATION</span><h1>Manage the <em>guide.</em></h1><p>Manage sponsorship and archive listings. Any signed-in member can submit a place from Add a Place.</p></div>
+    <div className="admin-layout admin-list-only">
+      <section className="admin-list">
+        <div className="admin-list-head"><h2>Current places</h2><button onClick={load}><RefreshCw size={15}/> Refresh</button></div>
+        {message&&<p className="form-message" role="status">{message}</p>}
+        {places.map(place=><div className="admin-place" key={place._id}>
+          <div><b>{place.name}</b><small>{place.address}</small></div>
+          <div className="admin-place-actions">
+            <button onClick={()=>toggleSponsored(place)}>{place.sponsored?.isSponsored?'Unmark sponsored':'Mark sponsored'}</button>
+            <button onClick={()=>archive(place._id)}>Archive</button>
+          </div>
+        </div>)}
+      </section>
+    </div>
+  </div>;
+}
