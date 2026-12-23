@@ -14,7 +14,7 @@ const placeSchema = new mongoose.Schema({
   categories: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Category' }],
   cuisines: [{ type: String, trim: true }],
   tags: [{ type: String, trim: true }],
-  images: [{ url: String, alt: String }],
+  images: [{ imageId: { type: mongoose.Schema.Types.ObjectId, ref: 'ImageAsset' }, url: String, alt: String }],
   contactInformation: { phone: String, website: String },
   featured: { isFeatured: { type: Boolean, default: false }, priority: { type: Number, default: 0 }, startsAt: Date, expiresAt: Date, imageUrl: String },
   sponsored: { isSponsored: { type: Boolean, default: false }, startsAt: Date, expiresAt: Date },

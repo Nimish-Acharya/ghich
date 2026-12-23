@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import Place from './Place.js';
+import ImageAsset from '../images/ImageAsset.js';
 import CreatorReview from '../creatorReviews/CreatorReview.js';
 import Favorite from '../favorites/Favorite.js';
 import { protect, adminOnly } from '../../middleware/auth.js';
@@ -10,6 +11,14 @@ const router = Router();
 const slugify = s => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const fuzzyRegex = value => new RegExp(Array.from(value).map(escapeRegex).join('.*'), 'i');
+async function validateImages(images) {
+  if(!Array.isArray(images)) return;
+  for(const image of images) {
+    if(!image?.imageId) continue;
+    if(!mongoose.isValidObjectId(image.imageId)) throw new AppError('Invalid image identifier.');
+    if(!await ImageAsset.exists({_id:image.imageId})) throw new AppError('Uploaded image not found.',404);
+  }
+}
 router.get('/featured', asyncHandler(async (req,res) => {
   const now = new Date();
   const places = await Place.find({ status:'published', 'featured.isFeatured':true,
@@ -106,6 +115,7 @@ router.post('/', protect, asyncHandler(async(req,res)=>{
   let slug=slugBase, suffix=2;
   while(await Place.exists({slug})) slug=`${slugBase}-${suffix++}`;
   const body={name,description,type,customType:type==='other'?customType.trim():undefined,address,categories,cuisines,tags,images,contactInformation,submittedBy:req.user.id,slug};
+  await validateImages(images);
   if(location && (!Array.isArray(location.coordinates) || location.coordinates.length!==2 ||
     location.coordinates.some(coordinate=>coordinate==='' || coordinate===null || coordinate===undefined)))
     throw new AppError('Provide both latitude and longitude.');
@@ -123,6 +133,7 @@ router.put('/:id', protect, asyncHandler(async(req,res)=>{
   const previousName=place.name;
   const fields=['name','description','type','customType','address','categories','cuisines','tags','images','contactInformation'];
   for(const field of fields) if(Object.hasOwn(req.body,field)) place.set(field,req.body[field]);
+  if(Object.hasOwn(req.body,'images')) await validateImages(req.body.images);
   if(typeof place.name!=='string' || !place.name.trim() || typeof place.address!=='string' || !place.address.trim())
     throw new AppError('Place name and address are required.');
   place.name=place.name.trim();

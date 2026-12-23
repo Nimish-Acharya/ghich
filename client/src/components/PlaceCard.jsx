@@ -1,6 +1,7 @@
 import {Link} from 'react-router-dom'; import {MapPin,ArrowUpRight,Star} from 'lucide-react';
+import {getPlaceImageUrl} from '../services/api';
 export default function PlaceCard({place}) {
- const image=place.images?.[0]?.url || 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=900';
+ const image=getPlaceImageUrl(place.images?.[0]) || 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=900';
  const now=Date.now(),startsAt=place.sponsored?.startsAt?new Date(place.sponsored.startsAt).getTime():0,expiresAt=place.sponsored?.expiresAt?new Date(place.sponsored.expiresAt).getTime():Infinity;
  const sponsored=place.sponsored?.isSponsored&&startsAt<=now&&expiresAt>now;
  const placeType=place.type==='other'&&place.customType?place.customType:place.type;

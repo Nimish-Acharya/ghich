@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react';
 import {Link,useParams} from 'react-router-dom';
 import {MapPin,ArrowLeft,ExternalLink,Bookmark,BookmarkCheck,Navigation,Pencil} from 'lucide-react';
-import api from '../services/api';
+import api,{getPlaceImageUrl} from '../services/api';
 import {useAuth} from '../context/AuthContext';
 
 export default function PlaceDetails() {
@@ -58,7 +58,7 @@ export default function PlaceDetails() {
   return <div className="detail-wrap">
     <Link to="/explore" className="back-link"><ArrowLeft size={16}/> Back to explore</Link>
     <div className="detail-hero">
-      <img src={place.images?.[0]?.url||'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1200'} alt={place.name}/>
+      <img src={getPlaceImageUrl(place.images?.[0])||'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1200'} alt={place.images?.[0]?.alt||place.name}/>
       <div className="detail-title">
         <span className="overline">{place.cuisines?.join(' · ')||(place.type==='other'&&place.customType?place.customType:place.type)}</span>
         <h1>{place.name}</h1>
